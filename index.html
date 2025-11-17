@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Fan Cave Live Scores</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    :root {
+      --bg: #f4f4f7;
+      --card-bg: #ffffff;
+      --text-main: #222222;
+      --text-muted: #666666;
+      --accent: #0057b7;
+      --danger: #c74646;
+      --shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Roboto", sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding: 12px 16px;
+      gap: 10px;
+    }
+
+    .header {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slide-card {
+      width: 100%;
+      max-width: 900px;
+      background: var(--card-bg);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      padding: 20px 24px;
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 18px;
+    }
+
+    .slide-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .league-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      background: rgba(0, 0, 0, 0.04);
+      color: var(--text-muted);
+    }
+
+    .team-name {
+      font-size: 1.8rem;
+      font-weight: 700;
+    }
+
+    .opponent-line {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+    }
+
+    .status-line {
+      font-size: 0.95rem;
+      color: var(--accent);
+      margin-top: 4px;
+    }
+
+    .no-game {
+      color: var(--text-muted);
+    }
+
+    .slide-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .score-line {
+      font-size: 2.6rem;
+      font-weight: 700;
+    }
+
+    .record-line {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .time-line {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .updated-line {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Ticker */
+
+    .ticker-wrap {
+      height: 52px;
+      border-radius: 999px;
+      background: #ffffff;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      padding-inline: 12px;
+    }
+
+    .ticker-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.2em;
+      color: var(--text-muted);
+      margin-right: 12px;
+      white-space: nowrap;
+    }
+
+    .ticker {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .ticker-track {
+      position: absolute;
+      white-space: nowrap;
+      will-change: transform;
+      animation: ticker-scroll 35s linear infinite;
+      font-size: 0.95rem;
+      color: var(--text-main);
+    }
+
+    .ticker-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-right: 32px;
+    }
+
+    .dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      margin-inline: 4px;
+    }
+
+    .ticker-league {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+    }
+
+    .ticker-team {
+      font-weight: 600;
+    }
+
+    .ticker-status-live {
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    @keyframes ticker-scroll {
+      0% {
+        transform: translateX(0);
+      }
+      100% {
+        transform: translateX(-50%);
+      }
+    }
+
+    /* Small safety adjustments for smaller displays */
+    @media (max-width: 900px) {
+      .slide-card {
+        grid-template-columns: 1fr;
+        text-align: left;
+      }
+      .slide-right {
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <div class="header">
+      Fan Cave • Live Scores
+    </div>
+
+    <div class="main">
+      <div class="slide-card" id="slide">
+        <div class="slide-left">
+          <div class="league-pill" id="slide-league">Loading…</div>
+          <div class="team-name" id="slide-team"></div>
+          <div class="opponent-line" id="slide-opponent"></div>
+          <div class="status-line" id="slide-status"></div>
+        </div>
+        <div class="slide-right">
+          <div class="score-line" id="slide-score"></div>
+          <div class="record-line" id="slide-record"></div>
+          <div class="time-line" id="slide-time"></div>
+          <div class="updated-line" id="slide-updated"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ticker-wrap">
+      <div class="ticker-label">LIVE TICKER</div>
+      <div class="ticker">
+        <div class="ticker-track" id="ticker-track">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- CONFIG ---
+
+    const TEAMS = [
+      {
+        id: "commanders",
+        displayName: "Washington Commanders",
+        league: "nfl",
+        sportLabel: "NFL",
+        search: ["Commanders"],
+        themeColor: "#5a1414"
+      },
+      {
+        id: "hurricanes",
+        displayName: "Carolina Hurricanes",
+        league: "nhl",
+        sportLabel: "NHL",
+        search: ["Hurricanes"],
+        themeColor: "#cc0000"
+      },
+      {
+        id: "braves",
+        displayName: "Atlanta Braves",
+        league: "mlb",
+        sportLabel: "MLB",
+        search: ["Braves"],
+        themeColor: "#002f6c"
+      },
+      {
+        id: "michigan",
+        displayName: "Michigan Wolverines",
+        league: "ncaaf",
+        sportLabel: "College Football",
+        search: ["Michigan"],
+        themeColor: "#00274c"
+      },
+      {
+        id: "hornets",
+        displayName: "Charlotte Hornets",
+        league: "nba",
+        sportLabel: "NBA",
+        search: ["Hornets"],
+        themeColor: "#00788c"
+      },
+      {
+        id: "manutd",
+        displayName: "Manchester United",
+        league: "epl",
+        sportLabel: "Premier League",
+        search: ["Man United", "Manchester United"],
+        themeColor: "#da291c"
+      }
+    ];
+
+    const LEAGUE_ENDPOINTS = {
+      nfl: "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard",
+      nhl: "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard",
+      mlb: "https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard",
+      nba: "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard",
+      ncaaf: "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard",
+      epl: "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard"
+    };
+
+    // --- STATE ---
+
+    let teamStates = {};   // id -> data
+    let currentSlideIndex = 0;
+
+    // --- FETCH & PARSE ---
+
+    async function fetchLeagueScoreboard(leagueKey) {
+      const url = LEAGUE_ENDPOINTS[leagueKey];
+      if (!url) return null;
+
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        const data = await resp.json();
+        return data.events || [];
+      } catch (err) {
+        console.error("Error fetching", leagueKey, err);
+        return [];
+      }
+    }
+
+    function normalizeGameForTeam(event, teamConfig) {
+      // ESPN scoreboard structure: events -> competitions[0] -> competitors[]
+      const comp = event.competitions && event.competitions[0];
+      if (!comp || !comp.competitors) return null;
+
+      const competitors = comp.competitors;
+      let ourSide = null;
+      let oppSide = null;
+
+      for (const c of competitors) {
+        const name = (c.team && (c.team.displayName || c.team.shortDisplayName || "")).toLowerCase();
+        const matched = teamConfig.search.some(s => name.includes(s.toLowerCase()));
+        if (matched) {
+          ourSide = c;
+        } else {
+          oppSide = c;
+        }
+      }
+
+      if (!ourSide) return null;
+
+      const status = comp.status || event.status || {};
+      const statusType = status.type || {};
+      const state = statusType.state || "pre"; // pre, in, post
+      const detail = statusType.shortDetail || statusType.detail || statusType.description || "";
+      const completed = state === "post";
+      const inProgress = state === "in";
+
+      const ourScore = ourSide.score != null ? ourSide.score : "";
+      const oppScore = oppSide && oppSide.score != null ? oppSide.score : "";
+
+      const ourRecObj = (ourSide.records && ourSide.records[0]) || null;
+      const ourRecord = ourRecObj && (ourRecObj.summary || ourRecObj.displayValue);
+      const startTimeRaw = event.date;
+
+      const startTime = startTimeRaw ? new Date(startTimeRaw) : null;
+      const now = new Date();
+      let timeLabel = "";
+      if (startTime && !completed && !inProgress) {
+        // Pre-game: show local time
+        timeLabel = "Starts " + startTime.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      } else if (inProgress) {
+        timeLabel = "LIVE";
+      } else if (completed) {
+        timeLabel = "Final";
+      }
+
+      return {
+        teamId: teamConfig.id,
+        league: teamConfig.league,
+        sportLabel: teamConfig.sportLabel,
+        displayName: teamConfig.displayName,
+        ourScore,
+        oppScore,
+        oppName: oppSide && oppSide.team ? (oppSide.team.shortDisplayName || oppSide.team.displayName) : "",
+        isHome: ourSide.homeAway === "home",
+        statusDetail: detail,
+        state,
+        completed,
+        inProgress,
+        record: ourRecord || "",
+        timeLabel,
+        themeColor: teamConfig.themeColor
+      };
+    }
+
+    async function refreshAll() {
+      const byLeague = {};
+      TEAMS.forEach(t => {
+        if (!byLeague[t.league]) byLeague[t.league] = [];
+        byLeague[t.league].push(t);
+      });
+
+      const newStates = {};
+
+      for (const [league, leagueTeams] of Object.entries(byLeague)) {
+        const events = await fetchLeagueScoreboard(league);
+        for (const team of leagueTeams) {
+          let bestGame = null;
+
+          for (const event of events) {
+            const normalized = normalizeGameForTeam(event, team);
+            if (!normalized) continue;
+
+            // Prefer in-progress over pre over post
+            if (!bestGame) {
+              bestGame = normalized;
+            } else {
+              const weight = g => g.inProgress ? 3 : g.state === "pre" ? 2 : 1;
+              if (weight(normalized) > weight(bestGame)) {
+                bestGame = normalized;
+              }
+            }
+          }
+
+          if (bestGame) {
+            newStates[team.id] = bestGame;
+          } else {
+            // No game found today
+            newStates[team.id] = {
+              teamId: team.id,
+              league: team.league,
+              sportLabel: team.sportLabel,
+              displayName: team.displayName,
+              ourScore: "",
+              oppScore: "",
+              oppName: "",
+              state: "idle",
+              statusDetail: "No game today",
+              completed: false,
+              inProgress: false,
+              record: "",
+              timeLabel: "",
+              themeColor: team.themeColor
+            };
+          }
+        }
+      }
+
+      teamStates = newStates;
+      updateSlide();
+      updateTicker();
+    }
+
+    // --- UI UPDATE ---
+
+    function updateSlide() {
+      const teamsInOrder = TEAMS.map(t => teamStates[t.id] || null).filter(Boolean);
+      if (teamsInOrder.length === 0) return;
+
+      if (currentSlideIndex >= teamsInOrder.length) {
+        currentSlideIndex = 0;
+      }
+
+      const game = teamsInOrder[currentSlideIndex];
+
+      const leagueEl = document.getElementById("slide-league");
+      const teamEl = document.getElementById("slide-team");
+      const oppEl = document.getElementById("slide-opponent");
+      const statusEl = document.getElementById("slide-status");
+      const scoreEl = document.getElementById("slide-score");
+      const recordEl = document.getElementById("slide-record");
+      const timeEl = document.getElementById("slide-time");
+      const updatedEl = document.getElementById("slide-updated");
+
+      leagueEl.textContent = game.sportLabel;
+      leagueEl.style.border = "1px solid rgba(0,0,0,0.08)";
+
+      teamEl.textContent = game.displayName;
+
+      if (game.oppName) {
+        const vsText = game.state === "pre" || game.state === "idle" ? "vs" : "vs";
+        oppEl.textContent = `${vsText} ${game.oppName}`;
+      } else {
+        oppEl.textContent = "";
+      }
+
+      if (game.state === "idle") {
+        statusEl.textContent = game.statusDetail;
+        statusEl.classList.add("no-game");
+      } else {
+        statusEl.textContent = game.statusDetail;
+        statusEl.classList.remove("no-game");
+      }
+
+      if (game.ourScore !== "" && game.oppScore !== "") {
+        scoreEl.textContent = `${game.ourScore} – ${game.oppScore}`;
+      } else {
+        scoreEl.textContent = "—";
+      }
+
+      recordEl.textContent = game.record ? `Record: ${game.record}` : "";
+      timeEl.textContent = game.timeLabel || "";
+
+      const nowStr = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      updatedEl.textContent = `Updated ${nowStr}`;
+    }
+
+    function updateTicker() {
+      const track = document.getElementById("ticker-track");
+      track.innerHTML = "";
+
+      const items = [];
+
+      TEAMS.forEach(team => {
+        const game = teamStates[team.id];
+        if (!game) return;
+
+        let statusClass = "";
+        let statusTag = "";
+
+        if (game.inProgress) {
+          statusClass = "ticker-status-live";
+          statusTag = "LIVE";
+        } else if (game.completed) {
+          statusTag = "FINAL";
+        } else if (game.state === "idle") {
+          statusTag = "";
+        } else if (game.state === "pre") {
+          statusTag = "UPCOMING";
+        }
+
+        let scorePart = "";
+        if (game.ourScore !== "" && game.oppScore !== "") {
+          scorePart = `${game.ourScore}-${game.oppScore}`;
+        }
+
+        let text = "";
+        if (statusTag) {
+          text = `${team.displayName} ${scorePart ? scorePart + " " : ""}(${game.statusDetail})`;
+        } else if (game.state === "idle") {
+          text = `${team.displayName} — No game today`;
+        } else {
+          text = `${team.displayName} ${game.statusDetail}`;
+        }
+
+        items.push({
+          league: game.sportLabel,
+          text,
+          statusTag,
+          statusClass
+        });
+      });
+
+      if (items.length === 0) {
+        const span = document.createElement("span");
+        span.textContent = "No data yet…";
+        track.appendChild(span);
+        return;
+      }
+
+      // Duplicate sequence so the animation loops cleanly
+      const doubles = items.concat(items);
+
+      doubles.forEach((item, idx) => {
+        const wrapper = document.createElement("span");
+        wrapper.className = "ticker-item";
+
+        const leagueSpan = document.createElement("span");
+        leagueSpan.className = "ticker-league";
+        leagueSpan.textContent = item.league;
+        wrapper.appendChild(leagueSpan);
+
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        wrapper.appendChild(dot);
+
+        const textSpan = document.createElement("span");
+        textSpan.className = "ticker-team";
+        textSpan.textContent = item.text;
+        wrapper.appendChild(textSpan);
+
+        if (item.statusTag) {
+          const statusSpan = document.createElement("span");
+          statusSpan.className = item.statusClass;
+          statusSpan.textContent = " " + item.statusTag;
+          wrapper.appendChild(statusSpan);
+        }
+
+        track.appendChild(wrapper);
+      });
+    }
+
+    // --- ROTATION TIMERS ---
+
+    function startRotation() {
+      // Rotate slide every 8 seconds
+      setInterval(() => {
+        currentSlideIndex = (currentSlideIndex + 1) % TEAMS.length;
+        updateSlide();
+      }, 8000);
+
+      // Refresh data every 30 seconds
+      refreshAll();
+      setInterval(refreshAll, 30000);
+    }
+
+    startRotation();
+  </script>
+</body>
+</html>
